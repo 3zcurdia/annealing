@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Watch six animated examples of the annealing gem: pixel sorting, image unscramble, traveling salesperson, group pairing, knapsack, and a temperature comparison — with what to watch for.">
+  <title>Annealing — Examples</title>
+  <script>
+    (function () {
+      try {
+        var theme = null;
+        try {
+          var param = new URLSearchParams(window.location.search).get('theme');
+          if (param === 'light' || param === 'dark') theme = param;
+        } catch (_) {}
+        if (!theme) { try { theme = localStorage.getItem('archify-theme'); } catch (_) {} }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --font-sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 12px;
+      --max: 1120px;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #020617;
+      --bg-alt: #0f172a;
+      --panel: rgba(15, 23, 42, 0.72);
+      --panel-solid: #0f172a;
+      --panel-border: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #22d3ee;
+      --accent-2: #34d399;
+      --accent-warm: #fbbf24;
+      --code-bg: #0b1220;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      --grid: rgba(30, 41, 59, 0.7);
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f5f7;
+      --bg-alt: #ffffff;
+      --panel: rgba(255, 255, 255, 0.9);
+      --panel-solid: #ffffff;
+      --panel-border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #5b6474;
+      --text-dim: #6b7280;
+      --accent: #0891b2;
+      --accent-2: #059669;
+      --accent-warm: #d97706;
+      --code-bg: #111827;
+      --shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+      --grid: rgba(226, 231, 236, 0.8);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      color: var(--text);
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        linear-gradient(180deg, var(--bg-alt), var(--bg));
+      background-size: 32px 32px, 32px 32px, auto;
+      background-position: center top;
+    }
+    a { color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; }
+    a:hover { opacity: 0.9; }
+    code, pre, .mono { font-family: var(--font-mono); }
+    .wrap { width: min(calc(100% - 2rem), var(--max)); margin-inline: auto; }
+    .skip {
+      position: absolute; left: -999px; top: 0; padding: 0.75rem 1rem;
+      background: var(--accent); color: #020617; border-radius: 0 0 8px 8px; z-index: 100;
+    }
+    .skip:focus { left: 1rem; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .topbar .wrap {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 0.85rem 0;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--text); font-weight: 700; }
+    .brand-mark {
+      width: 2rem; height: 2rem; border-radius: 8px; display: grid; place-items: center;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent-2) 22%, transparent));
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--panel-border));
+      color: var(--accent); font-family: var(--font-mono); font-size: 0.9rem;
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; margin: 0; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.92rem; font-weight: 550; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: var(--accent); }
+    header.hero { padding: 4.5rem 0 3rem; }
+    .hero-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.5rem; align-items: end; }
+    .eyebrow {
+      display: inline-flex; gap: 0.5rem; align-items: center;
+      font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 1rem;
+    }
+    .eyebrow::before { content: ""; width: 1.75rem; height: 1px; background: currentColor; }
+    h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
+    h1 { font-size: clamp(2.6rem, 7vw, 5rem); max-width: 11ch; margin-bottom: 1rem; }
+    .lede { font-size: clamp(1.02rem, 2vw, 1.25rem); color: var(--text-muted); max-width: 42rem; margin: 0; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0.72rem 1rem; border-radius: 10px; font-weight: 650; text-decoration: none;
+      border: 1px solid var(--panel-border); transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); color: #020617; border-color: var(--accent); }
+    .btn.secondary { background: var(--panel); color: var(--text); }
+    .panel, .card, .step, .note {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(4px);
+    }
+    .panel { padding: 1.4rem; }
+    .panel h2 { font-size: 1rem; font-family: var(--font-mono); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 1rem; }
+    .stat-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+    .stat-list li { padding-left: 1rem; border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text-muted); }
+    .stat-list strong { display: block; color: var(--text); font-size: 0.95rem; margin-bottom: 0.1rem; }
+    main section { padding: 3.5rem 0; border-top: 1px solid var(--panel-border); }
+    .section-head { max-width: 48rem; margin-bottom: 1.5rem; }
+    .section-head .kicker {
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-2);
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.6rem;
+    }
+    .section-head p { color: var(--text-muted); margin: 0.65rem 0 0; }
+    h2 { font-size: clamp(1.7rem, 4vw, 2.7rem); }
+    h3 { font-size: 1.12rem; margin-bottom: 0.55rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    .card { padding: 1.25rem; }
+    .card p, .card li, .step p { color: var(--text-muted); }
+    .card ul { margin: 0.75rem 0 0; padding-left: 1.2rem; }
+    .video-wrap { padding: 0.5rem; }
+    .video {
+      width: 100%; aspect-ratio: 16/9; border: 0; display: block;
+      border-radius: calc(var(--radius) - 4px); background: #000;
+    }
+    .demo {
+      width: 100%; display: block;
+      border-radius: calc(var(--radius) - 4px); background: #000;
+    }
+    .caption { font-size: 0.9rem; color: var(--text-muted); margin: 0.75rem 0.25rem 0.25rem; }
+    .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+    .step { padding: 1rem; }
+    .step-num {
+      width: 2rem; height: 2rem; border-radius: 8px; display: inline-grid; place-items: center;
+      font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700;
+      color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); margin-bottom: 0.75rem;
+    }
+    pre {
+      margin: 0; padding: 1rem 1.1rem; overflow-x: auto;
+      background: var(--code-bg); color: #f8fafc;
+      border-radius: 10px; border: 1px solid #243041;
+      font-size: 0.9rem; line-height: 1.6;
+    }
+    .code-label {
+      font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-dim); margin: 0 0 0.5rem;
+    }
+    p code, li code, td code, th code {
+      font-family: var(--font-mono); font-size: 0.9em;
+      padding: 0.12em 0.35em; border-radius: 5px;
+      background: color-mix(in srgb, var(--panel-solid) 70%, var(--panel-border));
+      border: 1px solid color-mix(in srgb, var(--panel-border) 80%, transparent);
+    }
+    pre code { padding: 0; background: transparent; border: 0; font-size: inherit; }
+    .note {
+      padding: 1rem 1.1rem; margin-top: 1rem;
+      border-left: 3px solid var(--accent-2);
+      color: var(--text-muted);
+    }
+    .note strong { color: var(--text); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th, td { padding: 0.85rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--panel-border); }
+    th { font-family: var(--font-mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); background: color-mix(in srgb, var(--panel-solid) 88%, var(--bg)); }
+    tr:last-child td { border-bottom: 0; }
+    td { color: var(--text-muted); }
+    td:first-child code { color: var(--accent); }
+    .pills { display: flex; flex-wrap: wrap; gap: 0.6rem; list-style: none; padding: 0; margin: 0; }
+    .pills li, .pills a {
+      display: inline-flex; padding: 0.45rem 0.75rem; border-radius: 999px;
+      border: 1px solid var(--panel-border); background: color-mix(in srgb, var(--panel-solid) 85%, transparent);
+      color: var(--text-muted); font-size: 0.9rem; text-decoration: none;
+    }
+    .pills a:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--panel-border)); }
+    footer { padding: 2.5rem 0 3.5rem; color: var(--text-muted); font-size: 0.94rem; }
+    footer p { margin: 0.4rem 0; }
+    @media (max-width: 980px) {
+      .hero-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .topbar .wrap { align-items: flex-start; flex-direction: column; }
+      .steps { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <style>
+    pre code.hljs { background: transparent; padding: 0; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+
+  <nav class="topbar" aria-label="Primary">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">A</span>
+        <span>Annealing</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="#demos">The demos</a></li>
+        <li><a href="#temperature">Temperature</a></li>
+        <li><a href="#tuning">Tuning</a></li>
+        <li><a href="architecture.html">Architecture</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Ruby gem · Examples</div>
+        <h1>Watch the annealer at work.</h1>
+        <p class="lede">Six animated demos of the annealing gem: real problems, real runs, and what to watch for. Each composite stitches several runs into one animation, one run per tile, so you can see what extra iterations buy.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#demos">Get started</a>
+          <a class="btn secondary" href="https://github.com/3zcurdia/annealing/tree/main/examples">Examples on GitHub</a>
+        </div>
+      </div>
+      <aside class="panel" aria-label="The demos">
+        <h2>The demos</h2>
+        <ul class="stat-list">
+          <li><strong><a href="#pixel-sorting">Pixel sorting</a></strong>Rearrange a grid of random colors so similar ones sit together.</li>
+          <li><strong><a href="#image-unscramble">Image unscramble</a></strong>Put a shuffled photo back together by swapping pixels.</li>
+          <li><strong><a href="#traveling-salesperson">Traveling salesperson</a></strong>Find the shortest closed route through 130 cities.</li>
+          <li><strong><a href="#group-pairing">Group pairing</a></strong>Split 60 people into groups without repeat pairings.</li>
+          <li><strong><a href="#knapsack">Knapsack</a></strong>Pack the most value into a fixed weight limit.</li>
+          <li><strong><a href="#temperature">Temperature comparison</a></strong>The same tour at starting temperatures from 0x to 100x.</li>
+        </ul>
+      </aside>
+    </div>
+  </header>
+
+  <main id="content">
+    <section id="demos">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">01 / The demos</div>
+          <h2>Reading the demos</h2>
+          <p>Every example here sets up a problem for the annealing gem, runs it, and records the run as an animation. In every one the annealer makes small random changes to a candidate answer. It keeps every change that makes the answer better. A change that makes the answer worse is kept only some of the time: often while the temperature is high, and rarely once it has cooled. That is what lets it climb out of dead ends early on and settle on a good answer at the end.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Starting point</h3>
+            <p>New to the gem? Start with <a href="https://github.com/3zcurdia/annealing/blob/main/examples/getting_started.rb"><code>getting_started.rb</code></a>, a short program with no helper code that shortens a closed route through 25 cities. Read it first; the animated examples build on the same pattern.</p>
+            <p class="code-label" style="margin-top:1rem;">Run it</p>
+            <pre><code class="language-bash">ruby -Ilib examples/getting_started.rb</code></pre>
+          </article>
+          <article class="card">
+            <h3>The pattern</h3>
+            <p>Every script builds one <code>Annealing::Simulator</code> and runs it. This is the call from <a href="https://github.com/3zcurdia/annealing/blob/main/examples/pixel_sorting.rb"><code>pixel_sorting.rb</code></a>, simplified (in the script the termination lambda also hands each step to <code>recorder.observe</code>, which captures frames) and annotated. Everything else in the scripts is the problem itself or the image code in <code>support/</code>.</p>
+            <p class="code-label" style="margin-top:1rem;">Ruby</p>
+            <pre><code class="language-ruby">simulator = Annealing::Simulator.new(
+  energy_calculator: ->(step) { step.state.energy },
+  state_change: ->(step) { random_swap(step.state) },
+  cool_down: ->(step) { step.temperature * (1 - step.cooling_rate) },
+  cooling_rate: schedule.cooling_rate,
+  temperature: schedule.start_temp,
+  termination_condition: ->(step) { step.steps >= STEPS },
+  return_best: true
+)
+best = simulator.run(initial).state</code></pre>
+            <div class="note">
+              <strong>Important:</strong> every callable receives one <code>Annealing::Step</code> with <code>state</code>, <code>energy</code>, <code>temperature</code>, <code>cooling_rate</code> and <code>steps</code> (the number of steps taken so far). For the full options table, see <a href="index.html#configuration">Configuration</a>.
+            </div>
+          </article>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>How to read a tile</h3>
+            <p>Each composite stitches several runs into one animation, one run per tile, with a legend and a temperature bar on every tile. The legend above each tile shows the run's settings and progress; the bar under it shows the temperature falling toward 0. Most tiles start from the same state and differ only in how many iterations the annealer gets, so the tiles differ only in how long they cool.</p>
+          </article>
+          <article class="card">
+            <h3>Running them</h3>
+            <p>You need Ruby 3.4 or newer, ImageMagick 7 (the <code>magick</code> command) and the WebP tools (<code>gif2webp</code> and <code>img2webp</code>; <code>brew install imagemagick webp</code> on macOS). Run everything from the repository root, so <code>-Ilib</code> loads this checkout of the gem.</p>
+            <p class="code-label" style="margin-top:1rem;">Commands</p>
+            <pre><code class="language-bash">ruby -Ilib examples/pixel_sorting.rb           # one run
+ruby -Ilib examples/pixel_sorting.rb compare   # the 3x3 composite</code></pre>
+            <p style="margin-top:1rem;">The animations are lossless WebP. Add <code>FORMAT=gif</code> or <code>FORMAT=both</code> to a run to get a GIF as well (GIFs are limited to 256 colors, which visibly posterizes the image unscramble photo).</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="pixel-sorting">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">02 / Pixel sorting</div>
+          <h2>Pixel sorting: gather similar colors</h2>
+          <p>A 32 x 32 grid of random colors is rearranged, by swapping pixels, until similar colors sit next to each other. Every tile starts from the same noise and differs only in how many iterations the annealer gets (fewest at top left).</p>
+        </div>
+        <div class="panel video-wrap">
+          <img class="demo" src="images/pixel_sorting.webp" loading="lazy" alt="Animation: a 32 by 32 grid of random colors rearranged so similar colors sit together. Each tile is one run of the annealer, with its settings and results in the legend above it and its temperature in the bar below it.">
+          <p class="caption">Animation (1.02 MB), from <code>examples/images/</code>. Regenerate with <code>ruby -Ilib examples/pixel_sorting.rb compare</code>.</p>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Constraints</h3>
+            <ul>
+              <li>A move swaps two pixels, so every color is used exactly once</li>
+              <li>The grid wraps around its edges</li>
+              <li>Each pixel is compared with its 8 neighbors; diagonal neighbors count less</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What to watch for</h3>
+            <ul>
+              <li>The short runs cool quickly and freeze into small, blotchy patches.</li>
+              <li>The long runs stay noisy for a while: their temperature falls slowly, so early on they still accept many swaps that make things worse.</li>
+              <li>More iterations give larger, smoother regions of color: 54% of the color difference is removed after 50,000 iterations and 78.6% after 2,000,000.</li>
+              <li>The gains shrink: going from 1,000,000 to 2,000,000 iterations only takes the figure from 77.2% to 78.6%.</li>
+            </ul>
+          </article>
+        </div>
+        <ul class="pills" style="margin-top:1rem;">
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pixel_sorting.rb">pixel_sorting.rb</a></li>
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pages/pixel_sorting.md">Example page</a></li>
+          <li><a href="images/pixel_sorting.webp">Animation</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="image-unscramble">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">03 / Image unscramble</div>
+          <h2>Unscramble a picture</h2>
+          <p>The pixels of a 64 x 64 picture shuffled into noise are put back by swapping pixels. The first tile is the target; the rest start from the same shuffle and differ only in how many iterations they get (fewest first).</p>
+        </div>
+        <div class="panel video-wrap">
+          <img class="demo" src="images/image_unscramble.webp" loading="lazy" alt="Animation: the pixels of a 64 by 64 picture shuffled into noise being put back by swapping pixels. The first tile is the target; the rest start from the same shuffle and differ only in how many iterations they get.">
+          <p class="caption">Animation (2.41 MB), from <code>examples/images/</code>. Regenerate with <code>ruby -Ilib examples/image_unscramble.rb compare</code>.</p>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Constraints</h3>
+            <ul>
+              <li>A move swaps two pixels, so every original color is used exactly once</li>
+              <li>The only goal is the target's color in each cell; there are no rules about neighbors</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What to watch for</h3>
+            <ul>
+              <li>The rose's shape comes back long before the pixels are right: after 1,000,000 iterations it is easy to recognize, yet only 8.2% of the pixels are exactly correct.</li>
+              <li>The long runs stay speckled with noise for longer, because they are still hot while the short runs have already settled.</li>
+              <li>More iterations put more pixels exactly in place: 14.9% at 2,000,000 iterations and 66.8% at 20,000,000, with the color error falling from 181,878 to 2,737.</li>
+              <li>At 20,000,000 iterations a third of the pixels are still not exactly in place, yet the picture looks right: the misplaced pixels hold colors almost identical to the ones they replaced.</li>
+            </ul>
+          </article>
+        </div>
+        <ul class="pills" style="margin-top:1rem;">
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/image_unscramble.rb">image_unscramble.rb</a></li>
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pages/image_unscramble.md">Example page</a></li>
+          <li><a href="images/image_unscramble.webp">Animation</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="traveling-salesperson">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">04 / Traveling salesperson</div>
+          <h2>Traveling salesperson: find the shortest round trip</h2>
+          <p>Find the shortest closed route through 130 random cities. Every tile starts from the same cities and the same random tour; they differ only in how many iterations the annealer gets (fewest at top left). A nearest-neighbor tour is the baseline.</p>
+        </div>
+        <div class="panel video-wrap">
+          <img class="demo" src="images/traveling_salesman.webp" loading="lazy" alt="Animation: a closed route through 130 cities straightening out as the annealer gets more iterations, with a nearest-neighbor tour as the baseline. Each tile is one run of the annealer, with its settings and results in the legend above it and its temperature in the bar below it.">
+          <p class="caption">Animation (4.14 MB), from <code>examples/images/</code>. Regenerate with <code>ruby -Ilib examples/traveling_salesman.rb compare</code>.</p>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Constraints</h3>
+            <ul>
+              <li>Every city is visited exactly once</li>
+              <li>The route is one closed loop that returns to its start</li>
+              <li>A move reverses a stretch of the route (2-opt), so every tour stays valid</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What to watch for</h3>
+            <ul>
+              <li>Every tile starts as a tangle of long edges crossing the map; edges uncross and shorten as it cools.</li>
+              <li>The 10,000-iteration run runs out of time and ends 18% longer than the nearest-neighbor tour.</li>
+              <li>The longer runs still look tangled at 30,000 iterations, because they are cooling more slowly.</li>
+              <li>From about 350,000 iterations on, extra iterations stop helping: those runs all end 17% to 18% shorter than the nearest-neighbor tour, and a longer run can end slightly worse, since the search is random.</li>
+            </ul>
+          </article>
+        </div>
+        <ul class="pills" style="margin-top:1rem;">
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/traveling_salesman.rb">traveling_salesman.rb</a></li>
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pages/traveling_salesman.md">Example page</a></li>
+          <li><a href="images/traveling_salesman.webp">Animation</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="group-pairing">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">05 / Group pairing</div>
+          <h2>Weekly grouping: avoid repeat pairings</h2>
+          <p>Splits 60 people into groups of 4, 5 or 6 so that people grouped together in the past 12 weeks are not grouped again (recent weeks weighted most). Each box is one group, each dot a person, and a line joins two people in the same group. Rows are the number of iterations the annealer gets (fewest at the top); columns are the group size (4, 5, 6). Every group box is the same size, so the tiles for bigger groups (fewer groups) are narrower.</p>
+        </div>
+        <div class="panel video-wrap">
+          <img class="demo" src="images/group_pairing.webp" loading="lazy" alt="Animation: 60 people split into groups of 4, 5 and 6 so recently paired people are not grouped again. Rows are the number of iterations the annealer gets (fewest at the top); columns are the group size.">
+          <p class="caption">Animation (1.61 MB), from <code>examples/images/</code>. Regenerate with <code>ruby -Ilib examples/group_pairing.rb compare</code>.</p>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Constraints</h3>
+            <ul>
+              <li>Everyone is in exactly one group</li>
+              <li>All groups are the same size</li>
+              <li>A move swaps two people between groups, so group sizes never change</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What to watch for</h3>
+            <ul>
+              <li>The first frame is full of red and magenta lines: 6, 9 and 12 pairs (groups of 4, 5 and 6) were grouped together last week.</li>
+              <li>Last week costs the most, so even the 500-iteration tiles end with 0 pairs repeated from last week.</li>
+              <li>With more iterations the repeats that remain get older and their lines cooler: after 100,000 iterations the most recent repeat is 11 weeks ago for groups of 4, 7 for groups of 5 and 5 for groups of 6, drawn in green, yellow and orange.</li>
+              <li>Bigger groups make more pairs and leave more repeats: after 100,000 iterations groups of 4 have 81 of 90 pairs new, groups of 5 have 69 of 120 and groups of 6 have 50 of 150.</li>
+              <li>Short runs are visibly worse: with 500 iterations groups of 6 still score 113,234 (19,850 after 100,000) and groups of 4 score 1,029 (14 after 100,000).</li>
+            </ul>
+          </article>
+        </div>
+        <div class="note">
+          <strong>Reading the animation:</strong> a thin white line joins two people who have never been grouped together; a repeated pair is colored by the most recent week it was grouped, from thin green (10 or more weeks ago) through yellow, orange and red to thick magenta (last week).
+        </div>
+        <ul class="pills" style="margin-top:1rem;">
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/group_pairing.rb">group_pairing.rb</a></li>
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pages/group_pairing.md">Example page</a></li>
+          <li><a href="images/group_pairing.webp">Animation</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="knapsack">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">06 / Knapsack</div>
+          <h2>0/1 knapsack: pack the most value</h2>
+          <p>Picks which of 100 items to put in a knapsack to get the highest total value. Every tile starts from the same items and the same random starting pack; the tiles differ only in how many iterations the annealer gets (fewest at top left).</p>
+        </div>
+        <div class="panel video-wrap">
+          <img class="demo" src="images/knapsack.webp" loading="lazy" alt="Animation: 100 items packed into a knapsack for the highest value. Each square is an item, shaded by value per weight and dimmed when left out.">
+          <p class="caption">Animation (0.31 MB), from <code>examples/images/</code>. Regenerate with <code>ruby -Ilib examples/knapsack.rb compare</code>.</p>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Constraints</h3>
+            <ul>
+              <li>Each item is taken whole or left out: no partial or repeated items</li>
+              <li>The total weight can never exceed the capacity (about 37% of all the weight)</li>
+              <li>A move that would go over the capacity is rejected</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What to watch for</h3>
+            <ul>
+              <li>The knapsack fills up almost at once: even the 500-iteration run ends at a weight of 940 of 942.</li>
+              <li>After that, progress means trading items: packed (bright) squares move toward the bottom rows, where the items with the most value per weight are.</li>
+              <li>The value reached climbs with the iterations, from 90.4% of the best possible at 500 iterations to 99.6% at 200,000.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="note">
+          <strong>Reading the animation:</strong> each square is an item, colored by its value per weight from pale yellow (low) to dark red (high), and dimmed when it is left out of the knapsack. Squares are ordered from the least value per weight (top left) to the most (bottom right).
+        </div>
+        <ul class="pills" style="margin-top:1rem;">
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/knapsack.rb">knapsack.rb</a></li>
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pages/knapsack.md">Example page</a></li>
+          <li><a href="images/knapsack.webp">Animation</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="temperature">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">07 / Temperature</div>
+          <h2>Temperature: from hill climbing to boiling</h2>
+          <p>The 130-city tour from the traveling salesperson example, run nine times with the same iterations from the same start, at starting temperatures from 0 (pure hill climbing) to 100 times the calibrated one. Cold runs freeze early, hot runs never settle, and the shortest tour comes from around 1x. The legend counts the worse moves accepted.</p>
+        </div>
+        <div class="panel video-wrap">
+          <img class="demo" src="images/temperature_comparison.webp" loading="lazy" alt="Animation: the 130-city tour run nine times at starting temperatures from 0 to 100 times the calibrated one. Cold runs freeze early, hot runs never settle. The legend counts the worse moves accepted.">
+          <p class="caption">Animation (2.82 MB), from <code>examples/images/</code>. Regenerate with <code>ruby -Ilib examples/temperature_comparison.rb compare</code>.</p>
+        </div>
+        <div class="grid-2" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Constraints</h3>
+            <ul>
+              <li>Every city is visited exactly once</li>
+              <li>The tour is one closed loop that returns to its start</li>
+              <li>A move reverses a stretch of the tour (2-opt), so every tour stays valid</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>What to watch for</h3>
+            <ul>
+              <li>The cold tiles (0x to 0.3x) freeze early and stay there, ending between 9.25 and 9.63 long.</li>
+              <li>The 1x tile ends best, at 9.18.</li>
+              <li>The hot tiles (10x, 30x and 100x) never settle: they end at 11.0, 20.4 and 39.9, and their count of worse moves accepted keeps climbing.</li>
+              <li>The cold tours have no crossings and are only about 5% longer than the 1x tour, so that difference shows in the legend more than in the picture.</li>
+              <li>The share of recent moves accepted falls toward 0 as each tile cools; the 100x tile still accepts about half of its moves at the end.</li>
+            </ul>
+          </article>
+        </div>
+        <ul class="pills" style="margin-top:1rem;">
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/temperature_comparison.rb">temperature_comparison.rb</a></li>
+          <li><a href="https://github.com/3zcurdia/annealing/blob/main/examples/pages/temperature_comparison.md">Example page</a></li>
+          <li><a href="images/temperature_comparison.webp">Animation</a></li>
+          <li><a href="#tuning">Choosing the temperature</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tuning">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="kicker">08 / Tuning</div>
+          <h2>Choosing and tuning the temperature</h2>
+          <p>The start temperature and the cooling rate decide how the run balances exploring against settling, and they are the settings most worth getting right. The numbers below come from the temperature comparison: the same 130-city tour, the same 500,000 iterations and the same cooling shape, with only the start temperature changed (as a multiple of the calibrated one, <code>1x</code>).</p>
+        </div>
+
+        <div class="table-wrap" aria-label="Temperature comparison results">
+          <table>
+            <thead>
+              <tr><th>Start temperature</th><th>Tour length at 100,000 iterations</th><th>Tour length at the end</th><th>Worse moves accepted</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>0x</code> (never accepts a worse move)</td><td>9.63</td><td>9.63</td><td>0</td></tr>
+              <tr><td><code>0.1x</code></td><td>9.58</td><td>9.51</td><td>571</td></tr>
+              <tr><td><code>0.3x</code></td><td>11.85</td><td>9.25</td><td>3,145</td></tr>
+              <tr><td><code>1x</code></td><td>26.95</td><td>9.18</td><td>20,239</td></tr>
+              <tr><td><code>3x</code></td><td>48.46</td><td>9.41</td><td>59,831</td></tr>
+              <tr><td><code>10x</code></td><td>62.97</td><td>11.04</td><td>117,158</td></tr>
+              <tr><td><code>30x</code></td><td>67.31</td><td>20.40</td><td>171,696</td></tr>
+              <tr><td><code>100x</code></td><td>69.92</td><td>39.91</td><td>218,919</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          <strong>Too cold or too hot:</strong> too cold and the run freezes in the first dead end it finds. Too hot and it spends the whole budget wandering and runs out of time before it settles. In between, the shortest tour comes from a start temperature around the calibrated one. How much the cold end costs depends on the problem: here the moves are 2-opt reversals, which remove every crossing even when cold, so the cold tours end only about 5% longer. On a problem with more local dead ends the gap is usually wider.
+        </div>
+
+        <div class="grid-3" style="margin-top:1.25rem;">
+          <article class="card">
+            <h3>Picking the start temperature</h3>
+            <p>Scale it to your energy: the right start is about the size of a typical worsening move. The examples sample 2,000 moves from the initial state and use the mean increase in energy of the worsening ones (<code>Examples::Schedule.calibrate</code>). At that temperature the average bad move is accepted about a third of the time (1/e), and a start where roughly a third to a half of worsening moves are accepted is a safe place to begin. The gem's defaults (<code>temperature: 10_000</code> and a linear <code>cooling_rate</code> of <code>0.0003</code>) are not tuned to any problem, and they add up to about 33 million steps, so set both yourself.</p>
+          </article>
+          <article class="card">
+            <h3>Picking the end temperature</h3>
+            <p>It should be cold enough that worse moves have all but stopped being accepted, so the last stretch only polishes. The examples end at 0.1% to 1% of the start (<code>T_RATIO</code>, 0.001 to 0.01). Ending much colder wastes steps; ending much hotter leaves the answer jittery.</p>
+          </article>
+          <article class="card">
+            <h3>Picking the cooling rate</h3>
+            <p>With the multiplied cooling the examples use, derive it from the step budget instead of guessing: <code>cooling_rate = 1 - (end / start) ** (1.0 / steps)</code>. With the built-in linear cooler, <code>temperature / cooling_rate</code> is the number of steps. For a fixed range of temperatures, more steps means slower cooling, which nearly always gives a better answer: compare the tiles in the other composites, which differ only in how many iterations they get.</p>
+          </article>
+        </div>
+
+        <div class="section-head" style="margin-top:2.5rem;">
+          <h3>When to adjust</h3>
+          <p>Change one thing at a time, and look at the energy and at how many worse moves are being accepted (the temperature comparison's legend counts them).</p>
+        </div>
+        <div class="table-wrap" aria-label="When to adjust">
+          <table>
+            <thead>
+              <tr><th>What you see</th><th>Likely cause</th><th>Try</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>The energy never settles; worse moves are still accepted often near the end</td><td>The start is too hot, or the end temperature is too high</td><td>Lower the start temperature, or lower <code>T_RATIO</code></td></tr>
+              <tr><td>The energy stops improving early and few or no worse moves were accepted</td><td>Too cold from the start</td><td>Raise the start temperature</td></tr>
+              <tr><td>The energy is still dropping at the last step</td><td>Not enough steps for this schedule</td><td>Add steps (the rate follows) or accept the answer</td></tr>
+              <tr><td>The energy is flat for the last half of the run</td><td>The tail is too cold, or there are more steps than the problem needs</td><td>Raise <code>T_RATIO</code>, or cut the steps</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><strong>Annealing</strong> — simulated annealing for Ruby objects.</p>
+      <p>The examples live in the repository's <a href="https://github.com/3zcurdia/annealing/tree/main/examples"><code>examples/</code></a> folder and are not part of the packaged gem.</p>
+      <p>Created by Luis Ezcurdia and Chris Bloom. Inspired by <a href="https://www.youtube.com/watch?v=I_0GBWCKft8">SciShow's "The Most Metal Algorithm in Computer Science"</a>.</p>
+    </div>
+  </footer>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>hljs.highlightAll();</script>
+</body>
+</html>
