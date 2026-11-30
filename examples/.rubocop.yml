@@ -1,0 +1,15 @@
+# The examples are scripts that build long ImageMagick argument lists and
+# port numeric code line for line, so the size metrics are relaxed here. Every
+# other cop from the repository configuration still applies.
+inherit_from: ../.rubocop.yml
+
+Metrics:
+  Enabled: false
+
+# Log and legend formats mirror printf-style output on purpose
+Style/FormatStringToken:
+  Enabled: false
+
+# i, j, x, y, g, h and friends are the natural names in the problem code
+Naming/MethodParameterName:
+  Enabled: false

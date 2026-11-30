@@ -307,6 +307,15 @@ simulation.run(locations, temperature: 20_000)
 simulation.run(locations.shuffle, cooling_rate: 0.003)
 ```
 
+## Examples
+
+The [`examples/`](https://github.com/3zcurdia/annealing/tree/main/examples) folder in the repository (not part of the packaged gem) has runnable programs and animated demos:
+
+- [`getting_started.rb`](https://github.com/3zcurdia/annealing/blob/main/examples/getting_started.rb) is a short program with no helper code that shortens a route through 25 cities. Read it first.
+- Six animated demos run the annealer on a visual problem and record it as a 3x3 composite: pixel sorting, image unscramble, traveling salesman, group pairing, knapsack, and a temperature comparison that shows what too cold and too hot look like. The [examples README](https://github.com/3zcurdia/annealing/blob/main/examples/README.md) lists them, explains the arguments of `Annealing::Simulator`, and has a guide to choosing and tuning the temperature and cooling rate.
+
+Run any example from a checkout with `ruby -Ilib examples/<name>.rb`. The animated demos also need ImageMagick 7 and the WebP tools.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `bundle exec rake` to run the test suite. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
